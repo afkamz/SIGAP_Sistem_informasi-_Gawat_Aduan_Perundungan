@@ -8,6 +8,13 @@ connect_args = {}
 is_sqlite = settings.database_url.startswith("sqlite")
 if is_sqlite:
     connect_args = {"check_same_thread": False}
+elif "tidbcloud.com" in settings.database_url and "ssl" not in settings.database_url:
+    # TiDB Cloud Serverless mewajibkan koneksi TLS/SSL
+    try:
+        import certifi
+        connect_args = {"ssl": {"ca": certifi.where()}}
+    except ImportError:
+        connect_args = {"ssl": {"ca": "/etc/ssl/certs/ca-certificates.crt"}}
 
 engine = create_engine(
     settings.database_url,

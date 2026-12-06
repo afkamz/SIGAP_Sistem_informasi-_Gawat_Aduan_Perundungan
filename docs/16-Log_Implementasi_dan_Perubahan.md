@@ -2841,5 +2841,19 @@ Penyederhanaan tampilan hero section dashboard siswa dengan menghapus tombol Pen
 | 1 | `EDIT` | `Frontend/src/components/layout/StudentHeader.jsx` | Pengubahan kelas flex `justify-between` menjadi `justify-center gap-2` pada tautan mobile "Notifikasi Tindak Lanjut" |
 | 2 | `EDIT` | `docs/16-Log_Implementasi_dan_Perubahan.md` | Pencatatan log sesi 148 (pembukaan siklus Minggu ke-14) |
 
+## 📅 [Sesi 149] Minggu, 6 Desember 2026 — Jam 11 WIB
+
+**Fokus Utama:** Penyiapan konfigurasi deploy cloud gratis (Opsi B: Vercel + Hugging Face Spaces + TiDB Cloud) meliputi dukungan koneksi SSL TiDB Cloud, auto-seed database saat startup, port dinamis & izin direktori upload pada Dockerfile backend, konfigurasi proxy rewrite Vercel, serta dokumentasi panduan deploy.
+
+| No | Tipe Aksi | Berkas yang Diubah / Ditambah | Modul / Komponen Terkait |
+|:--:|:---------:|---|---|
+| 1 | `EDIT` | `backend/sigap-backend/app/database.py` | Penambahan auto-deteksi TLS/SSL via `certifi` untuk koneksi PyMySQL ke TiDB Cloud Serverless |
+| 2 | `EDIT` | `backend/sigap-backend/app/main.py` | Penambahan panggilan idempotent `seed_kategori.run()` pada `_init_db()` agar database cloud baru terisi otomatis |
+| 3 | `EDIT` | `backend/sigap-backend/Dockerfile` | Pengaturan izin tulis `/app/uploads` (kompatibilitas non-root HF Spaces) dan dukungan port dinamis `${PORT:-8000}` |
+| 4 | `TAMBAH` | `Frontend/vercel.json` | Konfigurasi rewrite proxy `/api/*` dan `/uploads/*` ke backend HF Spaces serta fallback routing SPA React |
+| 5 | `TAMBAH` | `docs/28-Panduan_Deploy_Cloud_Gratis.md` | Panduan lengkap langkah deploy gratis ke TiDB Cloud, Hugging Face Spaces, dan Vercel |
+| 6 | `EDIT` | `docs/README.md` | Pembaruan indeks dokumentasi resmi untuk dokumen `28` |
+| 7 | `EDIT` | `docs/16-Log_Implementasi_dan_Perubahan.md` | Pencatatan log sesi 149 |
+
 
 

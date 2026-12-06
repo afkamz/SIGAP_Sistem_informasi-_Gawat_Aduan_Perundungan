@@ -22,6 +22,12 @@ def _init_db() -> None:
         try:
             Base.metadata.create_all(bind=engine)
             logger.info("Tabel database berhasil diinisialisasi.")
+            # Auto-seed idempotent agar database cloud baru (mis. TiDB) langsung memiliki data awal
+            try:
+                from app.seed_kategori import run as run_seed
+                run_seed()
+            except Exception as seed_err:
+                logger.warning(f"Auto-seed dilewati: {seed_err}")
             return
         except Exception as e:
             if attempt == max_retries:
