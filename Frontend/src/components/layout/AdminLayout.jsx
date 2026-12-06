@@ -192,21 +192,6 @@ export const AdminLayout = ({ children, showHeader = false, title = '', subtitle
               </span>
             </div>
 
-            {/* Search Bar */}
-            <div className="relative max-w-xs w-full hidden md:block ml-2">
-              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none text-[#2E84A5]" />
-              <input
-                type="text"
-                placeholder="Cari laporan, kasus, siswa..."
-                className="w-full pl-9 pr-4 py-2 rounded-xl text-xs border focus:outline-none transition"
-                style={{
-                  background: '#FFFFFF',
-                  color: '#1C6F8E',
-                  borderColor: '#BFEFFF'
-                }}
-              />
-            </div>
-
             {/* Page Title & Subtitle jika showHeader true */}
             {showHeader && (
               <div className="ml-2 hidden xl:block overflow-hidden">
