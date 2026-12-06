@@ -2874,5 +2874,20 @@ Penyederhanaan tampilan hero section dashboard siswa dengan menghapus tombol Pen
 | 11 | `EDIT` | `Frontend/src/pages/admin/AdminSettings.jsx` | Penambahan panel tabel **Persetujuan Reset Kata Sandi Siswa** beserta tombol Setujui & Tolak |
 | 12 | `EDIT` | `docs/16-Log_Implementasi_dan_Perubahan.md` | Pencatatan log sesi 150 |
 
+## 📅 [Sesi 151] Minggu, 6 Desember 2026 — Jam 11 WIB
+
+**Fokus Utama:** Perbaikan bug hilangnya laporan mode anonim dari riwayat dashboard siswa setelah logout/login ulang serta penambahan persistensi jadwal konseling BK di database MySQL agar notifikasi konseling tetap diterima oleh siswa (termasuk pada laporan anonim).
+
+| No | Tipe Aksi | Berkas yang Diubah / Ditambah | Modul / Komponen Terkait |
+|:--:|:---------:|---|---|
+| 1 | `EDIT` | `backend/sigap-backend/app/models/pengaduan.py` | Penambahan kolom JSON `counseling_appointment` pada tabel `pengaduan` |
+| 2 | `EDIT` | `backend/sigap-backend/app/main.py` | Penambahan migrasi aman kolom `pengaduan.counseling_appointment` saat startup |
+| 3 | `EDIT` | `backend/sigap-backend/app/schemas/pengaduan.py` | Penambahan field `counseling_appointment` pada `PengaduanAdminOut` dan skema `CounselingScheduleUpdate` |
+| 4 | `EDIT` | `backend/sigap-backend/app/routers/pengaduan.py` | Pertahankan `siswa_id` pada laporan anonim siswa terlogin (identitas admin tetap disamarkan) serta tambah endpoint `PUT /{id}/konseling` & `POST /{id}/konseling/konfirmasi` |
+| 5 | `EDIT` | `backend/sigap-backend/tests/test_pengaduan.py` | Penambahan unit test `TestAnonimDanKonseling` |
+| 6 | `EDIT` | `Frontend/src/services/api.js` | Penambahan `scheduleKonseling` & `konfirmasiKonseling` |
+| 7 | `EDIT` | `Frontend/src/context/StoreContext.jsx` | Sinkronisasi `counseling_appointment` ke/dari backend MySQL pada `fetchRiwayatSiswa`, `fetchAdminReports`, `scheduleCounselingAppointment`, dan `confirmAppointmentAttendance` |
+| 8 | `EDIT` | `docs/16-Log_Implementasi_dan_Perubahan.md` | Pencatatan log sesi 151 |
+
 
 

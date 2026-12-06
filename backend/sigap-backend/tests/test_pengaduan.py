@@ -334,3 +334,54 @@ class TestAuditTrail:
             assert "tipe_aksi" in log
             assert "created_at" in log
 
+
+class TestAnonimDanKonseling:
+    """Tes laporan mode anonim tetap terhubung ke riwayat siswa & jadwal konseling tersimpan di DB."""
+
+    def test_laporan_anonim_siswa_muncul_di_riwayat_dan_notif_konseling(self, client, auth_admin, seed_db):
+        # 1. Siswa (id=1) melapor secara anonim
+        create_resp = client.post(
+            "/api/pengaduan",
+            json={
+                "kategori_id": 1,
+                "deskripsi": "Saya dipalak kakak kelas di kantin sekolah secara berulang.",
+                "mode_anonim": True,
+                "siswa_id": 1,
+            },
+        )
+        assert create_resp.status_code == 201
+        ticket = create_resp.json()["ticket_code"]
+
+        # 2. Pastikan laporan anonim tetap muncul di riwayat akun siswa (siswa_id=1)
+        riwayat_resp = client.get("/api/pengaduan/siswa/1/riwayat")
+        assert riwayat_resp.status_code == 200
+        riwayat_list = riwayat_resp.json()
+        item = next((r for r in riwayat_list if r["ticket_code"] == ticket), None)
+        assert item is not None
+        assert item["mode_anonim"] is True
+        # Identitas di sisi admin tetap disamarkan sebagai Anonim (Siswa)
+        assert item["reporter_name"] == "Anonim (Siswa)"
+
+        # 3. Admin mengirim jadwal konseling pada laporan anonim tersebut
+        sched_resp = client.put(
+            f"/api/pengaduan/{item['id']}/konseling",
+            headers=auth_admin,
+            json={
+                "scheduled_date": "2026-12-10",
+                "scheduled_time": "10:00 WIB",
+                "location": "Ruang BK Lantai 2",
+                "counselor_name": "Ibu Rahmawati, S.Pd",
+                "notes": "Mohon hadir untuk konseling tertutup.",
+            },
+        )
+        assert sched_resp.status_code == 200
+        assert sched_resp.json()["counseling_appointment"]["location"] == "Ruang BK Lantai 2"
+
+        # 4. Saat siswa login lagi / refresh riwayat, jadwal konseling terbaca dari DB
+        riwayat_after = client.get("/api/pengaduan/siswa/1/riwayat")
+        assert riwayat_after.status_code == 200
+        item_after = next((r for r in riwayat_after.json() if r["ticket_code"] == ticket), None)
+        assert item_after is not None
+        assert item_after["counseling_appointment"] is not None
+        assert item_after["counseling_appointment"]["scheduled_date"] == "2026-12-10"
+

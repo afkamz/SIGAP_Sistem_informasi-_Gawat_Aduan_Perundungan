@@ -36,6 +36,7 @@ class Pengaduan(Base):
     embedding = Column(JSON, nullable=True)       # vector IndoBERT, disimpan sbg list of float
     cluster_label = Column(Integer, nullable=True)  # hasil HDBSCAN, null = belum diproses
     is_noise = Column(Boolean, nullable=True)       # true = outlier/anomali
+    counseling_appointment = Column(JSON, nullable=True)  # jadwal konseling tatap muka BK
 
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())

@@ -85,6 +85,7 @@ class PengaduanAdminOut(BaseModel):
     mode_anonim: bool
     cluster_label: int | None = None
     is_noise: bool | None = None
+    counseling_appointment: dict | None = None
     bukti: list[BuktiOut] = []
     created_at: datetime
 
@@ -94,6 +95,15 @@ class PengaduanAdminOut(BaseModel):
 class PengaduanDetailOut(PengaduanAdminOut):
     updated_at: datetime
     audit_trail: list[AuditTrailOut] = []
+
+
+class CounselingScheduleUpdate(BaseModel):
+    scheduled_date: str
+    scheduled_time: str
+    location: str
+    counselor_name: str | None = "Guru BK / Konselor Satgas PPKSP"
+    notes: str | None = None
+    status: str | None = "dijadwalkan"
 
 
 # ---------- Update oleh Admin ----------

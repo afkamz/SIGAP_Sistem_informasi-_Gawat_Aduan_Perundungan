@@ -30,6 +30,11 @@ def _init_db() -> None:
                     with engine.begin() as conn:
                         conn.execute(text("ALTER TABLE siswa ADD COLUMN email VARCHAR(150) NULL"))
                     logger.info("Kolom 'email' berhasil ditambahkan ke tabel siswa.")
+                pengaduan_cols = {c["name"] for c in inspector.get_columns("pengaduan")}
+                if "counseling_appointment" not in pengaduan_cols:
+                    with engine.begin() as conn:
+                        conn.execute(text("ALTER TABLE pengaduan ADD COLUMN counseling_appointment JSON NULL"))
+                    logger.info("Kolom 'counseling_appointment' berhasil ditambahkan ke tabel pengaduan.")
             except Exception as mig_err:
                 logger.warning(f"Pemeriksaan migrasi kolom siswa.email dilewati: {mig_err}")
             logger.info("Tabel database berhasil diinisialisasi.")

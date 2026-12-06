@@ -230,6 +230,22 @@ export const api = {
     return handleResponse(response);
   },
 
+  async scheduleKonseling(id, payload, token) {
+    const response = await fetch(`${API_BASE_URL}/pengaduan/${id}/konseling`, {
+      method: 'PUT',
+      headers: authHeader(token),
+      body: JSON.stringify(payload),
+    });
+    return handleResponse(response);
+  },
+
+  async konfirmasiKonseling(id) {
+    const response = await fetch(`${API_BASE_URL}/pengaduan/${id}/konseling/konfirmasi`, {
+      method: 'POST',
+    });
+    return handleResponse(response);
+  },
+
   async validasiKategori(id, kategoriId, sumber, token) {
     const response = await fetch(`${API_BASE_URL}/pengaduan/${id}/kategori`, {
       method: 'PATCH',

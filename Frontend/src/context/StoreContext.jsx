@@ -130,6 +130,7 @@ export const StoreProvider = ({ children }) => {
                 bukti_file: serverItem.bukti && serverItem.bukti.length > 0
                   ? serverItem.bukti.map((b) => b.file_path).join(', ')
                   : updated[idx].bukti_file,
+                counseling_appointment: serverItem.counseling_appointment || updated[idx].counseling_appointment || null,
                 is_live_backend: true,
               };
             } else {
@@ -149,6 +150,7 @@ export const StoreProvider = ({ children }) => {
                 urgensi: 'Sedang',
                 is_active: true,
                 is_anonymous: serverItem.mode_anonim,
+                counseling_appointment: serverItem.counseling_appointment || null,
                 siswa_id: serverItem.siswa_id || siswaId,
                 reporter_name: currentUser?.nama || 'Siswa Terdaftar',
                 reporter_label: serverItem.mode_anonim
@@ -288,6 +290,7 @@ export const StoreProvider = ({ children }) => {
             is_active: true,
             is_anonymous: serverItem.mode_anonim,
             is_live_backend: true,
+            counseling_appointment: serverItem.counseling_appointment || null,
             pelapor: reporterLabel,
             reporter_name: reporterName,
             reporter_label: reporterLabel,
@@ -865,8 +868,24 @@ export const StoreProvider = ({ children }) => {
     return { success: true, user: updatedUser };
   };
 
-  const scheduleCounselingAppointment = (reportId, appointmentData) => {
+  const scheduleCounselingAppointment = async (reportId, appointmentData) => {
     const timestamp = new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date()) + ' WIB';
+
+    // Simpan ke backend MySQL agar notifikasi konseling masuk saat siswa login ulang
+    if (token && !isNaN(Number(reportId))) {
+      try {
+        await api.scheduleKonseling(Number(reportId), {
+          scheduled_date: appointmentData.scheduled_date,
+          scheduled_time: appointmentData.scheduled_time,
+          location: appointmentData.location,
+          counselor_name: appointmentData.counselor_name || appointmentData.counselor || 'Guru BK / Konselor Satgas PPKSP',
+          notes: appointmentData.notes || '',
+          status: appointmentData.status || 'dijadwalkan',
+        }, token);
+      } catch (err) {
+        console.warn('Gagal menyimpan jadwal konseling ke backend:', err.message);
+      }
+    }
 
     setReports((prev) =>
       prev.map((r) => {
@@ -906,8 +925,16 @@ export const StoreProvider = ({ children }) => {
     return { success: true };
   };
 
-  const confirmAppointmentAttendance = (reportId, studentName = 'Siswa') => {
+  const confirmAppointmentAttendance = async (reportId, studentName = 'Siswa') => {
     const timestamp = new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date()) + ' WIB';
+
+    if (!isNaN(Number(reportId))) {
+      try {
+        await api.konfirmasiKonseling(Number(reportId));
+      } catch (err) {
+        console.warn('Gagal konfirmasi konseling ke backend:', err.message);
+      }
+    }
 
     setReports((prev) =>
       prev.map((r) => {

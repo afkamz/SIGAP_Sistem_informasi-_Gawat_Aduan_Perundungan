@@ -16,6 +16,7 @@ from app.models.enums import StatusLaporan, SumberKategori, URUTAN_STATUS
 from app.schemas.pengaduan import (
     PengaduanCreate, PengaduanTicketOut, PengaduanAdminOut, PengaduanDetailOut,
     StatusUpdateRequest, KategoriUpdateRequest, KategoriOut, BuktiOut, AuditTrailItemOut,
+    CounselingScheduleUpdate,
 )
 from app.core.security import get_current_admin
 from app.ai.service import analyze_report
@@ -69,6 +70,7 @@ def _ke_admin_out(p: Pengaduan) -> PengaduanAdminOut:
         mode_anonim=p.mode_anonim,
         cluster_label=p.cluster_label,
         is_noise=p.is_noise,
+        counseling_appointment=p.counseling_appointment,
         bukti=p.bukti if p.bukti else [],
         created_at=p.created_at,
     )
@@ -157,7 +159,9 @@ def buat_pengaduan(payload: PengaduanCreate, db: Session = Depends(get_db)):
 
     pengaduan = Pengaduan(
         ticket_code=generate_ticket_code(),
-        siswa_id=None if payload.mode_anonim else payload.siswa_id,
+        # Simpan siswa_id jika pelapor sedang login (termasuk mode anonim) agar riwayat & notifikasi tetap terhubung ke akunnya,
+        # sementara identitas pelapor tetap disamarkan di tampilan Admin melalui mode_anonim=True.
+        siswa_id=payload.siswa_id,
         mode_anonim=payload.mode_anonim,
         deskripsi=payload.deskripsi,
         kategori_id=payload.kategori_id,
@@ -377,6 +381,59 @@ def ubah_status_pengaduan(
     return _ke_admin_out(p)
 
 
+@router.put("/{pengaduan_id}/konseling", response_model=PengaduanAdminOut)
+def jadwalkan_konseling(
+    pengaduan_id: int,
+    payload: CounselingScheduleUpdate,
+    db: Session = Depends(get_db),
+    admin: Admin = Depends(get_current_admin),
+):
+    """Menyimpan jadwal konseling tatap muka dari Admin/Guru BK ke database."""
+    p = db.query(Pengaduan).filter(Pengaduan.id == pengaduan_id).first()
+    if not p:
+        raise HTTPException(status_code=404, detail="Laporan tidak ditemukan")
+
+    p.counseling_appointment = {
+        "scheduled_date": payload.scheduled_date,
+        "scheduled_time": payload.scheduled_time,
+        "location": payload.location,
+        "counselor_name": payload.counselor_name or admin.nama,
+        "notes": payload.notes or "",
+        "status": payload.status or "dijadwalkan",
+        "updated_at": datetime.now().strftime("%d %b %Y, %H:%M WIB"),
+    }
+    db.add(p)
+    db.add(AuditTrail(
+        pengaduan_id=p.id,
+        admin_id=admin.id,
+        aksi="jadwal_konseling",
+        keterangan=f"Jadwal konseling BK: {payload.scheduled_date} {payload.scheduled_time} di {payload.location}",
+    ))
+    db.commit()
+    db.refresh(p)
+    return _ke_admin_out(p)
+
+
+@router.post("/{pengaduan_id}/konseling/konfirmasi", response_model=PengaduanAdminOut)
+def konfirmasi_konseling_siswa(
+    pengaduan_id: int,
+    db: Session = Depends(get_db),
+):
+    """Siswa mengonfirmasi kehadiran jadwal konseling BK."""
+    p = db.query(Pengaduan).filter(Pengaduan.id == pengaduan_id).first()
+    if not p or not p.counseling_appointment:
+        raise HTTPException(status_code=404, detail="Jadwal konseling tidak ditemukan")
+
+    appt = dict(p.counseling_appointment)
+    appt["status"] = "dikonfirmasi_siswa"
+    appt["confirmed_at"] = datetime.now().strftime("%d %b %Y, %H:%M WIB")
+    p.counseling_appointment = appt
+    db.add(p)
+    db.commit()
+    db.refresh(p)
+    return _ke_admin_out(p)
+
+
 @router.patch("/{pengaduan_id}/kategori", response_model=PengaduanAdminOut)
 def validasi_kategori_pengaduan(
     pengaduan_id: int,
@@ -404,6 +461,59 @@ def validasi_kategori_pengaduan(
         keterangan=f"{kategori_lama} -> {kategori_baru.nama} ({payload.sumber.value})",
     ))
 
+    db.commit()
+    db.refresh(p)
+    return _ke_admin_out(p)
+
+
+@router.put("/{pengaduan_id}/konseling", response_model=PengaduanAdminOut)
+def jadwalkan_konseling(
+    pengaduan_id: int,
+    payload: CounselingScheduleUpdate,
+    db: Session = Depends(get_db),
+    admin: Admin = Depends(get_current_admin),
+):
+    """Menyimpan jadwal konseling tatap muka dari Admin/Guru BK ke database."""
+    p = db.query(Pengaduan).filter(Pengaduan.id == pengaduan_id).first()
+    if not p:
+        raise HTTPException(status_code=404, detail="Laporan tidak ditemukan")
+
+    p.counseling_appointment = {
+        "scheduled_date": payload.scheduled_date,
+        "scheduled_time": payload.scheduled_time,
+        "location": payload.location,
+        "counselor_name": payload.counselor_name or admin.nama,
+        "notes": payload.notes or "",
+        "status": payload.status or "dijadwalkan",
+        "updated_at": datetime.now().strftime("%d %b %Y, %H:%M WIB"),
+    }
+    db.add(p)
+    db.add(AuditTrail(
+        pengaduan_id=p.id,
+        admin_id=admin.id,
+        aksi="jadwal_konseling",
+        keterangan=f"Jadwal konseling BK: {payload.scheduled_date} {payload.scheduled_time} di {payload.location}",
+    ))
+    db.commit()
+    db.refresh(p)
+    return _ke_admin_out(p)
+
+
+@router.post("/{pengaduan_id}/konseling/konfirmasi", response_model=PengaduanAdminOut)
+def konfirmasi_konseling_siswa(
+    pengaduan_id: int,
+    db: Session = Depends(get_db),
+):
+    """Siswa mengonfirmasi kehadiran jadwal konseling BK."""
+    p = db.query(Pengaduan).filter(Pengaduan.id == pengaduan_id).first()
+    if not p or not p.counseling_appointment:
+        raise HTTPException(status_code=404, detail="Jadwal konseling tidak ditemukan")
+
+    appt = dict(p.counseling_appointment)
+    appt["status"] = "dikonfirmasi_siswa"
+    appt["confirmed_at"] = datetime.now().strftime("%d %b %Y, %H:%M WIB")
+    p.counseling_appointment = appt
+    db.add(p)
     db.commit()
     db.refresh(p)
     return _ke_admin_out(p)
