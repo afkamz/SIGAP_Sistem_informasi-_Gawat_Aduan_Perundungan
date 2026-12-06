@@ -134,7 +134,13 @@ export const ReportDetail = () => {
 
   // Find actual related reports from the same cluster
   const relatedClusterReports = useMemo(() => {
-    if (!report?.ai?.cluster_label || report?.ai?.is_noise) return [];
+    if (
+      report?.ai?.cluster_label === null ||
+      report?.ai?.cluster_label === undefined ||
+      report?.ai?.is_noise
+    ) {
+      return [];
+    }
     return reports.filter(
       (r) => r.id !== report.id && r.ai?.cluster_label === report.ai.cluster_label
     );

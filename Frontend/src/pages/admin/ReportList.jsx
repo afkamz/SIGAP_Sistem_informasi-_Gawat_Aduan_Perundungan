@@ -64,7 +64,12 @@ export const ReportList = ({ defaultFilter = '' }) => {
     return reports.filter((item) => {
       if (activeTab === 'menunggu' && item.status !== 'menunggu') return false;
       if (activeTab === 'low_ai' && (!item.ai || item.ai.confidence >= 80)) return false;
-      if (activeTab === 'klaster' && (!item.ai?.cluster_label || item.ai?.is_noise)) return false;
+      if (
+        activeTab === 'klaster' &&
+        (item.ai?.cluster_label === null || item.ai?.cluster_label === undefined || item.ai?.is_noise)
+      ) {
+        return false;
+      }
       if (activeTab === 'referensi' && item.is_active) return false;
 
       if (selectedSource === 'aktif' && !item.is_active) return false;
@@ -347,31 +352,18 @@ export const ReportList = ({ defaultFilter = '' }) => {
                     const confidence = item.ai?.confidence || 85;
                     const isLowAi = confidence < 80;
 
-                    let clusterBadge = null;
-                    if (item.ticket_code === 'SGP-2024-0142') {
-                      clusterBadge = (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold glass-pill-yellow">
-                          <LinkIcon className="w-3 h-3 text-amber-600" />
-                          <span>Kemungkinan Klaster...</span>
-                        </span>
-                      );
-                    } else if (item.ticket_code === 'SGP-2024-0141' || item.ticket_code === 'SGP-2024-0136') {
-                      clusterBadge = (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold glass-pill text-slate-700">
-                          <LinkIcon className="w-3 h-3 text-slate-500" />
-                          <span>Terhubung ke...</span>
-                        </span>
-                      );
-                    } else if (item.ticket_code === 'SGP-2024-0139') {
-                      clusterBadge = (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold glass-pill text-purple-700 border-purple-200">
-                          <Asterisk className="w-3 h-3 text-purple-600" />
-                          <span>Pusat Klaster...</span>
-                        </span>
-                      );
-                    } else {
-                      clusterBadge = <span className="text-slate-300 font-bold">-</span>;
-                    }
+                    const hasCluster =
+                      item.ai?.cluster_label !== null &&
+                      item.ai?.cluster_label !== undefined &&
+                      !item.ai?.is_noise;
+                    let clusterBadge = hasCluster ? (
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold glass-pill text-purple-700 border-purple-200">
+                        <LinkIcon className="w-3 h-3 text-purple-600" />
+                        <span>Klaster #{item.ai.cluster_label}</span>
+                      </span>
+                    ) : (
+                      <span className="text-slate-300 font-bold">-</span>
+                    );
 
                     let statusBadge = null;
                     if (item.status === 'menunggu') {

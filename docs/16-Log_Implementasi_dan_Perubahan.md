@@ -2918,5 +2918,16 @@ Penyederhanaan tampilan hero section dashboard siswa dengan menghapus tombol Pen
 | 1 | `EDIT` | `Frontend/src/components/layout/AdminLayout.jsx` | Penghapusan elemen input pencarian `"Cari laporan, kasus, siswa..."` dari header navbar atas admin |
 | 2 | `EDIT` | `docs/16-Log_Implementasi_dan_Perubahan.md` | Pencatatan log sesi 154 |
 
+## 📅 [Sesi 155] Minggu, 6 Desember 2026 — Jam 19 WIB
+
+**Fokus Utama:** Perbaikan inkonsistensi jumlah klaster dan penanda klaster di Frontend akibat evaluasi *falsy* JavaScript pada `cluster_label === 0` (`Klaster #0`) serta penggantian badge klaster hardcoded di `ReportList.jsx` menjadi data klaster aktual.
+
+| No | Tipe Aksi | Berkas yang Diubah / Ditambah | Modul / Komponen Terkait |
+|:--:|:---------:|---|---|
+| 1 | `EDIT` | `Frontend/src/context/StoreContext.jsx` | Perbaikan filter metrik `clusters` agar `cluster_label === 0` tetap terhitung |
+| 2 | `EDIT` | `Frontend/src/pages/admin/ReportDetail.jsx` | Perbaikan filter `clusteredSiblings` agar anggota `Klaster #0` tampil di kartu Deteksi Klaster Pola Berulang |
+| 3 | `EDIT` | `Frontend/src/pages/admin/ReportList.jsx` | Perbaikan filter tab `klaster` untuk `cluster_label === 0` dan pembaruan kolom `Penanda Klaster` memakai label klaster dinamis (`Klaster #0`, `Klaster #1`, dst.) |
+| 4 | `EDIT` | `docs/16-Log_Implementasi_dan_Perubahan.md` | Pencatatan log sesi 155 |
+
 
 

@@ -767,7 +767,9 @@ export const StoreProvider = ({ children }) => {
       const proses = (dashboardSummary.per_status?.diverifikasi ?? 0) + (dashboardSummary.per_status?.ditindaklanjuti ?? 0);
       const selesai = dashboardSummary.per_status?.selesai ?? 0;
       const lowAi = reports.filter((l) => !l.ai || (l.ai && l.ai.confidence < 80)).length;
-      const clusters = reports.filter((l) => l.ai?.cluster_label && !l.ai?.is_noise).length;
+      const clusters = reports.filter(
+      (l) => l.ai?.cluster_label !== null && l.ai?.cluster_label !== undefined && !l.ai?.is_noise
+    ).length;
       const referenceCount = reports.filter((l) => !l.is_active).length;
 
       return {
@@ -786,7 +788,9 @@ export const StoreProvider = ({ children }) => {
     const proses = reports.filter((l) => l.status === 'diverifikasi' || l.status === 'ditindaklanjuti').length;
     const selesai = reports.filter((l) => l.status === 'selesai').length;
     const lowAi = reports.filter((l) => !l.ai || (l.ai && l.ai.confidence < 80)).length;
-    const clusters = reports.filter((l) => l.ai?.cluster_label && !l.ai?.is_noise).length;
+    const clusters = reports.filter(
+      (l) => l.ai?.cluster_label !== null && l.ai?.cluster_label !== undefined && !l.ai?.is_noise
+    ).length;
     const referenceCount = reports.filter((l) => !l.is_active).length;
 
     return {
