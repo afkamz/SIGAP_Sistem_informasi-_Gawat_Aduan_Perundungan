@@ -2,11 +2,11 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://GANTI-DENGAN-URL-HF-SPACE-ANDA.hf.space/api/:path*"
+      "destination": "https://sigap-backend-pi.vercel.app/api/:path*"
     },
     {
       "source": "/uploads/:path*",
-      "destination": "https://GANTI-DENGAN-URL-HF-SPACE-ANDA.hf.space/uploads/:path*"
+      "destination": "https://sigap-backend-pi.vercel.app/uploads/:path*"
     },
     {
       "source": "/(.*)",

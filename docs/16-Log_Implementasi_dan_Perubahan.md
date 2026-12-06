@@ -2949,5 +2949,15 @@ Penyederhanaan tampilan hero section dashboard siswa dengan menghapus tombol Pen
 | 3 | `EDIT` | `backend/sigap-backend/app/routers/pengaduan.py` | Fallback `UPLOAD_DIR` ke `/tmp/uploads` saat berjalan di lingkungan read-only Vercel |
 | 4 | `EDIT` | `docs/16-Log_Implementasi_dan_Perubahan.md` | Pencatatan log sesi 157 |
 
+## 📅 [Sesi 158] Minggu, 6 Desember 2026 — Jam 21 WIB
+
+**Fokus Utama:** Perbaikan routing `backend/sigap-backend/vercel.json` menggunakan `builds` (`@vercel/python`) + `routes` agar path asli endpoint FastAPI tidak tertimpa menjadi `/api/index`, serta pengaturan URL proxy `Frontend/vercel.json` ke `https://sigap-backend-pi.vercel.app`.
+
+| No | Tipe Aksi | Berkas yang Diubah / Ditambah | Modul / Komponen Terkait |
+|:--:|:---------:|---|---|
+| 1 | `EDIT` | `backend/sigap-backend/vercel.json` | Pengubahan `rewrites` menjadi `builds` + `routes` agar path `/health` dan `/api/*` diteruskan utuh ke FastAPI |
+| 2 | `EDIT` | `Frontend/vercel.json` | Pengisian URL backend live `https://sigap-backend-pi.vercel.app` pada proxy `/api/*` dan `/uploads/*` |
+| 3 | `EDIT` | `docs/16-Log_Implementasi_dan_Perubahan.md` | Pencatatan log sesi 158 |
+
 
 
