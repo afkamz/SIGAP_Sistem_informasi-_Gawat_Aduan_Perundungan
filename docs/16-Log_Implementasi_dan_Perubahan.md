@@ -2889,5 +2889,14 @@ Penyederhanaan tampilan hero section dashboard siswa dengan menghapus tombol Pen
 | 7 | `EDIT` | `Frontend/src/context/StoreContext.jsx` | Sinkronisasi `counseling_appointment` ke/dari backend MySQL pada `fetchRiwayatSiswa`, `fetchAdminReports`, `scheduleCounselingAppointment`, dan `confirmAppointmentAttendance` |
 | 8 | `EDIT` | `docs/16-Log_Implementasi_dan_Perubahan.md` | Pencatatan log sesi 151 |
 
+## 📅 [Sesi 152] Minggu, 6 Desember 2026 — Jam 11 WIB
+
+**Fokus Utama:** Perbaikan error 404 Nginx saat membuka preview atau tautan gambar bukti pada `/uploads/` dengan menambahkan modifier prioritas `^~` di `Frontend/nginx.conf` agar tidak tertimpa aturan regex file statis `.png/.jpg`.
+
+| No | Tipe Aksi | Berkas yang Diubah / Ditambah | Modul / Komponen Terkait |
+|:--:|:---------:|---|---|
+| 1 | `EDIT` | `Frontend/nginx.conf` | Pengubahan `location /uploads/` dan `location /api/` menjadi `location ^~` agar proxy ke FastAPI diprioritaskan di atas regex ekstensi media |
+| 2 | `EDIT` | `docs/16-Log_Implementasi_dan_Perubahan.md` | Pencatatan log sesi 152 |
+
 
 
