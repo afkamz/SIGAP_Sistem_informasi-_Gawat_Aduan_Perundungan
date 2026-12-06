@@ -453,13 +453,11 @@ export const StudentHeader = ({ isDashboard = false, hideBorder = false }) => {
                     <Link
                       to="/dashboard?tab=notifikasi"
                       onClick={() => setMobileOpen(false)}
-                      className="w-full py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-between border"
+                      className="w-full py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 border"
                       style={{ background: '#FFFFFF', color: '#1C6F8E', borderColor: '#BFEFFF' }}
                     >
-                      <div className="flex items-center gap-2">
-                        <Bell className="w-4 h-4 text-[#1C6F8E]" />
-                        <span>Notifikasi Tindak Lanjut</span>
-                      </div>
+                      <Bell className="w-4 h-4 text-[#1C6F8E]" />
+                      <span>Notifikasi Tindak Lanjut</span>
                       {unreadNotificationsCount > 0 && (
                         <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-500 text-white animate-pulse">
                           {unreadNotificationsCount} Baru
