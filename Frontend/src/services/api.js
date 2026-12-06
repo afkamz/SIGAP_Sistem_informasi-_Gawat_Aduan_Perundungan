@@ -137,6 +137,31 @@ export const api = {
     return handleResponse(response);
   },
 
+  async getSiswaResetRequests(token) {
+    const response = await fetch(`${API_BASE_URL}/auth/admin/reset-requests`, {
+      headers: authHeader(token),
+    });
+    return handleResponse(response);
+  },
+
+  async approveSiswaResetRequest(requestId, token, catatan = '') {
+    const response = await fetch(`${API_BASE_URL}/auth/admin/reset-requests/${requestId}/approve`, {
+      method: 'POST',
+      headers: authHeader(token),
+      body: JSON.stringify({ catatan_admin: catatan || null }),
+    });
+    return handleResponse(response);
+  },
+
+  async rejectSiswaResetRequest(requestId, token, catatan = '') {
+    const response = await fetch(`${API_BASE_URL}/auth/admin/reset-requests/${requestId}/reject`, {
+      method: 'POST',
+      headers: authHeader(token),
+      body: JSON.stringify({ catatan_admin: catatan || null }),
+    });
+    return handleResponse(response);
+  },
+
   // Kategori
   async getKategori() {
     const response = await fetch(`${API_BASE_URL}/pengaduan/kategori`);

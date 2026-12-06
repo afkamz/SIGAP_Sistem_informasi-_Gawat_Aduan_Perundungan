@@ -1,3 +1,4 @@
+from datetime import datetime
 from pydantic import BaseModel, Field, ConfigDict
 
 
@@ -7,6 +8,7 @@ class UserInfo(BaseModel):
     role: str
     nisn: str | None = None
     nip: str | None = None
+    email: str | None = None
     sekolah: str | None = None
     jabatan: str | None = None
 
@@ -43,6 +45,7 @@ class AdminCreateRequest(BaseModel):
 class SiswaRegisterRequest(BaseModel):
     nisn: str = Field(..., min_length=4, max_length=20)
     nama: str = Field(..., min_length=2, max_length=150)
+    email: str = Field(..., min_length=5, max_length=150)
     sekolah: str | None = None
     password: str = Field(..., min_length=4)
 
@@ -56,6 +59,7 @@ class SiswaOut(BaseModel):
     id: int
     nisn: str
     nama: str
+    email: str | None = None
     sekolah: str | None = None
 
     model_config = ConfigDict(from_attributes=True)
@@ -64,6 +68,7 @@ class SiswaOut(BaseModel):
 class SiswaUpdateRequest(BaseModel):
     nisn: str | None = Field(default=None, min_length=4, max_length=20)
     nama: str | None = Field(default=None, min_length=2, max_length=150)
+    email: str | None = Field(default=None, max_length=150)
     sekolah: str | None = None
     old_password: str | None = None
     new_password: str | None = None
@@ -72,7 +77,29 @@ class SiswaUpdateRequest(BaseModel):
 class SiswaResetPasswordRequest(BaseModel):
     nisn: str = Field(..., min_length=4, max_length=20)
     nama: str = Field(..., min_length=2, max_length=150)
+    email: str = Field(..., min_length=5, max_length=150)
+    alasan: str | None = None
     new_password: str = Field(..., min_length=4)
+
+
+class PasswordResetRequestOut(BaseModel):
+    id: int
+    siswa_id: int
+    nisn: str
+    nama_diminta: str
+    email_pemohon: str
+    alasan: str | None = None
+    status: str
+    catatan_admin: str | None = None
+    reviewed_by: str | None = None
+    created_at: datetime | None = None
+    reviewed_at: datetime | None = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class PasswordResetReviewRequest(BaseModel):
+    catatan_admin: str | None = None
 
 
 class AdminResetPasswordRequest(BaseModel):

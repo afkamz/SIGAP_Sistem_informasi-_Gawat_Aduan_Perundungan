@@ -87,8 +87,54 @@ export const AdminSettings = () => {
     ]);
   };
 
+  // State untuk Permohonan Reset Kata Sandi Siswa
+  const [resetRequests, setResetRequests] = useState([]);
+  const [loadingResets, setLoadingResets] = useState(false);
+
+  const loadResetRequests = async () => {
+    if (!token) return;
+    setLoadingResets(true);
+    try {
+      const data = await api.getSiswaResetRequests(token);
+      if (Array.isArray(data)) {
+        setResetRequests(data);
+      }
+    } catch (err) {
+      console.warn('Gagal memuat permohonan reset sandi siswa:', err.message);
+    } finally {
+      setLoadingResets(false);
+    }
+  };
+
+  const handleApproveReset = async (reqItem) => {
+    if (!token) return;
+    setErrorMsg('');
+    try {
+      const res = await api.approveSiswaResetRequest(reqItem.id, token);
+      setSavedMsg(res.message || `Reset kata sandi ${reqItem.nama_diminta} disetujui.`);
+      setTimeout(() => setSavedMsg(''), 4000);
+      await loadResetRequests();
+    } catch (err) {
+      setErrorMsg(err.message || 'Gagal menyetujui permohonan reset kata sandi.');
+    }
+  };
+
+  const handleRejectReset = async (reqItem) => {
+    if (!token) return;
+    setErrorMsg('');
+    try {
+      const res = await api.rejectSiswaResetRequest(reqItem.id, token);
+      setSavedMsg(res.message || `Permohonan reset kata sandi ${reqItem.nama_diminta} ditolak.`);
+      setTimeout(() => setSavedMsg(''), 4000);
+      await loadResetRequests();
+    } catch (err) {
+      setErrorMsg(err.message || 'Gagal menolak permohonan reset kata sandi.');
+    }
+  };
+
   useEffect(() => {
     loadStaffList();
+    loadResetRequests();
   }, [token]);
 
   const handleSave = (e) => {
@@ -392,6 +438,110 @@ export const AdminSettings = () => {
           </div>
         </form>
 
+        {/* 4. Persetujuan Reset Kata Sandi Siswa (Oleh Admin / Guru BK) */}
+        <div className="glass-panel-elevated rounded-3xl p-6 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/50 pb-4">
+            <div className="flex items-center gap-2.5">
+              <div className="p-2 rounded-xl bg-[#BFEFFF]/60 text-[#1C6F8E]">
+                <Key className="w-4 h-4" />
+              </div>
+              <div>
+                <h2 className="font-bold text-sm text-slate-900">
+                  Persetujuan Reset Kata Sandi Siswa
+                </h2>
+                <p className="text-[11px] text-slate-500">
+                  Verifikasi pengajuan pemulihan akun siswa untuk mencegah penyalahgunaan NISN oleh pihak lain.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={loadResetRequests}
+              className="px-3 py-1.5 rounded-xl glass-button-secondary text-xs font-bold flex items-center gap-1.5 self-start sm:self-auto"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${loadingResets ? 'animate-spin' : ''}`} />
+              <span>Muat Ulang</span>
+            </button>
+          </div>
+
+          {resetRequests.length === 0 ? (
+            <div className="p-6 text-center rounded-2xl glass-card text-xs text-slate-500">
+              Belum ada permohonan reset kata sandi dari siswa.
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className="border-b border-white/60 text-slate-500">
+                    <th className="py-2.5 px-3 font-bold">NISN &amp; Nama Siswa</th>
+                    <th className="py-2.5 px-3 font-bold">Email Pribadi</th>
+                    <th className="py-2.5 px-3 font-bold">Alasan / Catatan</th>
+                    <th className="py-2.5 px-3 font-bold">Status</th>
+                    <th className="py-2.5 px-3 font-bold text-right">Aksi Admin / BK</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-white/40">
+                  {resetRequests.map((req) => (
+                    <tr key={req.id} className="hover:bg-white/30 transition">
+                      <td className="py-3 px-3">
+                        <div className="font-bold text-slate-900">{req.nama_diminta}</div>
+                        <div className="text-[11px] text-slate-500 font-mono">NISN: {req.nisn}</div>
+                      </td>
+                      <td className="py-3 px-3 text-slate-700 font-medium">
+                        {req.email_pemohon}
+                      </td>
+                      <td className="py-3 px-3 text-slate-600 max-w-[200px]">
+                        {req.alasan || <span className="italic text-slate-400">-</span>}
+                      </td>
+                      <td className="py-3 px-3">
+                        {req.status === 'pending' && (
+                          <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
+                            Menunggu Persetujuan
+                          </span>
+                        )}
+                        {req.status === 'approved' && (
+                          <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                            Disetujui ({req.reviewed_by || 'BK'})
+                          </span>
+                        )}
+                        {req.status === 'rejected' && (
+                          <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-200">
+                            Ditolak ({req.reviewed_by || 'Sistem/BK'})
+                          </span>
+                        )}
+                      </td>
+                      <td className="py-3 px-3 text-right">
+                        {req.status === 'pending' ? (
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => handleApproveReset(req)}
+                              className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold flex items-center gap-1 transition cursor-pointer"
+                            >
+                              <Check className="w-3 h-3" />
+                              <span>Setujui</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleRejectReset(req)}
+                              className="px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold flex items-center gap-1 transition cursor-pointer"
+                            >
+                              <X className="w-3 h-3" />
+                              <span>Tolak</span>
+                            </button>
+                          </div>
+                        ) : (
+                          <span className="text-[11px] text-slate-400 italic">Selesai</span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+
         {/* Modal Tambah Petugas Baru (Tersinkron Langsung ke Database MySQL) */}
         {showAddModal && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-md p-4 animate-fade-in">
@@ -545,6 +695,110 @@ export const AdminSettings = () => {
                   </button>
                 </div>
               </form>
+
+        {/* 4. Persetujuan Reset Kata Sandi Siswa (Oleh Admin / Guru BK) */}
+        <div className="glass-panel-elevated rounded-3xl p-6 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/50 pb-4">
+            <div className="flex items-center gap-2.5">
+              <div className="p-2 rounded-xl bg-[#BFEFFF]/60 text-[#1C6F8E]">
+                <Key className="w-4 h-4" />
+              </div>
+              <div>
+                <h2 className="font-bold text-sm text-slate-900">
+                  Persetujuan Reset Kata Sandi Siswa
+                </h2>
+                <p className="text-[11px] text-slate-500">
+                  Verifikasi pengajuan pemulihan akun siswa untuk mencegah penyalahgunaan NISN oleh pihak lain.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={loadResetRequests}
+              className="px-3 py-1.5 rounded-xl glass-button-secondary text-xs font-bold flex items-center gap-1.5 self-start sm:self-auto"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${loadingResets ? 'animate-spin' : ''}`} />
+              <span>Muat Ulang</span>
+            </button>
+          </div>
+
+          {resetRequests.length === 0 ? (
+            <div className="p-6 text-center rounded-2xl glass-card text-xs text-slate-500">
+              Belum ada permohonan reset kata sandi dari siswa.
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className="border-b border-white/60 text-slate-500">
+                    <th className="py-2.5 px-3 font-bold">NISN &amp; Nama Siswa</th>
+                    <th className="py-2.5 px-3 font-bold">Email Pribadi</th>
+                    <th className="py-2.5 px-3 font-bold">Alasan / Catatan</th>
+                    <th className="py-2.5 px-3 font-bold">Status</th>
+                    <th className="py-2.5 px-3 font-bold text-right">Aksi Admin / BK</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-white/40">
+                  {resetRequests.map((req) => (
+                    <tr key={req.id} className="hover:bg-white/30 transition">
+                      <td className="py-3 px-3">
+                        <div className="font-bold text-slate-900">{req.nama_diminta}</div>
+                        <div className="text-[11px] text-slate-500 font-mono">NISN: {req.nisn}</div>
+                      </td>
+                      <td className="py-3 px-3 text-slate-700 font-medium">
+                        {req.email_pemohon}
+                      </td>
+                      <td className="py-3 px-3 text-slate-600 max-w-[200px]">
+                        {req.alasan || <span className="italic text-slate-400">-</span>}
+                      </td>
+                      <td className="py-3 px-3">
+                        {req.status === 'pending' && (
+                          <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
+                            Menunggu Persetujuan
+                          </span>
+                        )}
+                        {req.status === 'approved' && (
+                          <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                            Disetujui ({req.reviewed_by || 'BK'})
+                          </span>
+                        )}
+                        {req.status === 'rejected' && (
+                          <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-200">
+                            Ditolak ({req.reviewed_by || 'Sistem/BK'})
+                          </span>
+                        )}
+                      </td>
+                      <td className="py-3 px-3 text-right">
+                        {req.status === 'pending' ? (
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => handleApproveReset(req)}
+                              className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold flex items-center gap-1 transition cursor-pointer"
+                            >
+                              <Check className="w-3 h-3" />
+                              <span>Setujui</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleRejectReset(req)}
+                              className="px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold flex items-center gap-1 transition cursor-pointer"
+                            >
+                              <X className="w-3 h-3" />
+                              <span>Tolak</span>
+                            </button>
+                          </div>
+                        ) : (
+                          <span className="text-[11px] text-slate-400 italic">Selesai</span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
             </div>
           </div>
         )}

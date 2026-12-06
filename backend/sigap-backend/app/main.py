@@ -21,6 +21,17 @@ def _init_db() -> None:
     for attempt in range(1, max_retries + 1):
         try:
             Base.metadata.create_all(bind=engine)
+            # Pastikan kolom email pada tabel siswa tersedia untuk DB lama yang sudah terinisialisasi
+            try:
+                from sqlalchemy import inspect, text
+                inspector = inspect(engine)
+                siswa_cols = {c["name"] for c in inspector.get_columns("siswa")}
+                if "email" not in siswa_cols:
+                    with engine.begin() as conn:
+                        conn.execute(text("ALTER TABLE siswa ADD COLUMN email VARCHAR(150) NULL"))
+                    logger.info("Kolom 'email' berhasil ditambahkan ke tabel siswa.")
+            except Exception as mig_err:
+                logger.warning(f"Pemeriksaan migrasi kolom siswa.email dilewati: {mig_err}")
             logger.info("Tabel database berhasil diinisialisasi.")
             # Auto-seed idempotent agar database cloud baru (mis. TiDB) langsung memiliki data awal
             try:

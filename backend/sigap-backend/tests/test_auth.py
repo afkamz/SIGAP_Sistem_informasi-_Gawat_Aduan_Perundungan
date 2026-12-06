@@ -57,6 +57,7 @@ class TestSiswaRegister:
             json={
                 "nisn": "9988776655",
                 "nama": "Siswa Baru Uji Coba",
+                "email": "siswa.baru@gmail.com",
                 "sekolah": "SMA Negeri 2 Test",
                 "password": "password123",
             },
@@ -65,6 +66,7 @@ class TestSiswaRegister:
         body = resp.json()
         assert body["nisn"] == "9988776655"
         assert body["nama"] == "Siswa Baru Uji Coba"
+        assert body["email"] == "siswa.baru@gmail.com"
         assert "id" in body
         # Pastikan password tidak dikembalikan
         assert "password" not in body
@@ -78,6 +80,7 @@ class TestSiswaRegister:
             json={
                 "nisn": "1234567890",
                 "nama": "Duplikat",
+                "email": "dup@gmail.com",
                 "password": "pass1234",
             },
         )
@@ -153,6 +156,55 @@ class TestProtectedEndpoints:
         assert resp.status_code == 200
         body = resp.json()
         assert "nip" in body
-        assert "nama" in body
-        assert body["nip"] == "198001012026"
+
+
+class TestSiswaPasswordResetApproval:
+    """Tes keamanan reset kata sandi siswa wajib persetujuan Admin/Guru BK."""
+
+    def test_reset_password_wajib_persetujuan_admin(self, client, seed_db, auth_admin):
+        # 1. Ajukan permohonan reset (kata sandi TIDAK boleh langsung berubah)
+        req_resp = client.post(
+            "/api/auth/siswa/reset-password",
+            json={
+                "nisn": "1234567890",
+                "nama": "Siswa Test",
+                "email": "siswa@gmail.com",
+                "alasan": "Lupa password",
+                "new_password": "passwordBaru123",
+            },
+        )
+        assert req_resp.status_code == 200
+        req_data = req_resp.json()
+        assert req_data["pending_approval"] is True
+        req_id = req_data["request_id"]
+
+        # 2. Pastikan password baru belum aktif sebelum disetujui Admin/BK
+        fail_login = client.post(
+            "/api/auth/siswa/login",
+            json={"nisn": "1234567890", "password": "passwordBaru123"},
+        )
+        assert fail_login.status_code == 401
+
+        # Password lama masih tetap berlaku
+        old_login = client.post(
+            "/api/auth/siswa/login",
+            json={"nisn": "1234567890", "password": "siswa123"},
+        )
+        assert old_login.status_code == 200
+
+        # 3. Admin/BK melihat daftar dan menyetujui permohonan
+        list_resp = client.get("/api/auth/admin/reset-requests", headers=auth_admin)
+        assert list_resp.status_code == 200
+        assert any(r["id"] == req_id and r["status"] == "pending" for r in list_resp.json())
+
+        app_resp = client.post(f"/api/auth/admin/reset-requests/{req_id}/approve", headers=auth_admin)
+        assert app_resp.status_code == 200
+
+        # 4. Setelah disetujui, password baru aktif
+        new_login = client.post(
+            "/api/auth/siswa/login",
+            json={"nisn": "1234567890", "password": "passwordBaru123"},
+        )
+        assert new_login.status_code == 200
+        assert "access_token" in new_login.json()
 

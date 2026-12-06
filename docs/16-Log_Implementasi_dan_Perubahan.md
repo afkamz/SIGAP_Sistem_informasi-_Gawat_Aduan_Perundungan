@@ -2855,5 +2855,24 @@ Penyederhanaan tampilan hero section dashboard siswa dengan menghapus tombol Pen
 | 6 | `EDIT` | `docs/README.md` | Pembaruan indeks dokumentasi resmi untuk dokumen `28` |
 | 7 | `EDIT` | `docs/16-Log_Implementasi_dan_Perubahan.md` | Pencatatan log sesi 149 |
 
+## 📅 [Sesi 150] Minggu, 6 Desember 2026 — Jam 11 WIB
+
+**Fokus Utama:** Perbaikan cacat logika keamanan fitur Lupa Kata Sandi siswa agar memerlukan verifikasi & persetujuan Admin/Guru BK sebelum aktif, penambahan input wajib Email Pribadi pada pendaftaran akun siswa, serta integrasi panel persetujuan reset kata sandi pada Pengaturan Admin.
+
+| No | Tipe Aksi | Berkas yang Diubah / Ditambah | Modul / Komponen Terkait |
+|:--:|:---------:|---|---|
+| 1 | `TAMBAH` | `backend/sigap-backend/app/models/password_reset.py` | Model tabel `password_reset_requests` untuk menyimpan permohonan reset sandi berstatus `pending`/`approved`/`rejected` |
+| 2 | `EDIT` | `backend/sigap-backend/app/models/siswa.py` | Penambahan kolom `email` pribadi pada tabel `siswa` |
+| 3 | `EDIT` | `backend/sigap-backend/app/models/__init__.py` | Registrasi model `PasswordResetRequest` |
+| 4 | `EDIT` | `backend/sigap-backend/app/main.py` | Penambahan pemeriksaan migrasi aman kolom `siswa.email` saat startup |
+| 5 | `EDIT` | `backend/sigap-backend/app/schemas/auth.py` | Pembaruan skema registrasi/profil siswa dengan `email` serta skema `PasswordResetRequestOut` & `PasswordResetReviewRequest` |
+| 6 | `EDIT` | `backend/sigap-backend/app/routers/auth.py` | Perubahan `/siswa/reset-password` menjadi pengajuan persetujuan serta penambahan endpoint `/admin/reset-requests` (`list`, `approve`, `reject`) |
+| 7 | `EDIT` | `backend/sigap-backend/tests/test_auth.py` | Pembaruan test registrasi email & penambahan unit test `TestSiswaPasswordResetApproval` |
+| 8 | `EDIT` | `Frontend/src/services/api.js` | Penambahan fungsi API admin untuk daftar, setujui, dan tolak permohonan reset kata sandi siswa |
+| 9 | `EDIT` | `Frontend/src/pages/student/Register.jsx` | Penambahan input wajib **Email Pribadi** pada formulir daftar akun siswa |
+| 10 | `EDIT` | `Frontend/src/pages/auth/ForgotPassword.jsx` | Penambahan pemberitahuan persetujuan Admin/BK, input Email Pribadi terdaftar, dan alasan verifikasi pada Lupa Kata Sandi siswa |
+| 11 | `EDIT` | `Frontend/src/pages/admin/AdminSettings.jsx` | Penambahan panel tabel **Persetujuan Reset Kata Sandi Siswa** beserta tombol Setujui & Tolak |
+| 12 | `EDIT` | `docs/16-Log_Implementasi_dan_Perubahan.md` | Pencatatan log sesi 150 |
+
 
 

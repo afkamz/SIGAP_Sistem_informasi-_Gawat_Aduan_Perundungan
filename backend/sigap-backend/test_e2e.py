@@ -103,6 +103,7 @@ class TestAlurLengkapE2E:
             json={
                 "nisn": "E2E1111111",
                 "nama": "Budi Santoso E2E",
+                "email": "budi.e2e@gmail.com",
                 "sekolah": "SMA E2E",
                 "password": "budi1234",
             },

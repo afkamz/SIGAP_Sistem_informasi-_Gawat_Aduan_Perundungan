@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
@@ -5,10 +6,12 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models.admin import Admin
 from app.models.siswa import Siswa
+from app.models.password_reset import PasswordResetRequest
 from app.schemas.auth import (
     TokenResponse, AdminLoginResponse, AdminOut, AdminCreateRequest, UserInfo,
     SiswaRegisterRequest, SiswaLoginRequest, SiswaOut, SiswaUpdateRequest,
     SiswaResetPasswordRequest, AdminResetPasswordRequest,
+    PasswordResetRequestOut, PasswordResetReviewRequest,
 )
 from app.core.security import (
     verify_password, hash_password, create_access_token, get_current_user,
@@ -146,9 +149,17 @@ def register_siswa(payload: SiswaRegisterRequest, db: Session = Depends(get_db))
             detail="NISN ini sudah terdaftar di sistem",
         )
 
+    clean_email = payload.email.strip().lower()
+    if "@" not in clean_email or "." not in clean_email.split("@")[-1]:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Format email pribadi tidak valid.",
+        )
+
     siswa = Siswa(
         nisn=payload.nisn,
         nama=payload.nama,
+        email=clean_email,
         sekolah=payload.sekolah,
         password_hash=hash_password(payload.password),
     )
@@ -176,6 +187,7 @@ def login_siswa(payload: SiswaLoginRequest, db: Session = Depends(get_db)):
         nama=siswa.nama,
         role="siswa",
         nisn=siswa.nisn,
+        email=siswa.email,
         sekolah=siswa.sekolah,
     )
     return TokenResponse(access_token=access_token, role="siswa", user=user_info)
@@ -229,6 +241,9 @@ def update_siswa_profile(
     if payload.nama and payload.nama.strip():
         siswa.nama = payload.nama.strip()
 
+    if payload.email is not None and payload.email.strip():
+        siswa.email = payload.email.strip().lower()
+
     if payload.sekolah is not None:
         siswa.sekolah = payload.sekolah.strip() or None
 
@@ -249,6 +264,7 @@ def update_siswa_profile(
         nama=siswa.nama,
         role="siswa",
         nisn=siswa.nisn,
+        email=siswa.email,
         sekolah=siswa.sekolah,
     )
     return TokenResponse(access_token=access_token, role="siswa", user=user_info)
@@ -283,6 +299,9 @@ def update_siswa_by_id(
     if payload.nama and payload.nama.strip():
         siswa.nama = payload.nama.strip()
 
+    if payload.email is not None and payload.email.strip():
+        siswa.email = payload.email.strip().lower()
+
     if payload.sekolah is not None:
         siswa.sekolah = payload.sekolah.strip() or None
 
@@ -303,6 +322,7 @@ def update_siswa_by_id(
         nama=siswa.nama,
         role="siswa",
         nisn=siswa.nisn,
+        email=siswa.email,
         sekolah=siswa.sekolah,
     )
     return TokenResponse(access_token=access_token, role="siswa", user=user_info)
@@ -311,10 +331,19 @@ def update_siswa_by_id(
 @router.post("/siswa/reset-password")
 def reset_password_siswa(payload: SiswaResetPasswordRequest, db: Session = Depends(get_db)):
     """
-    Pemulihan kata sandi siswa mandiri dengan verifikasi NISN dan Nama Lengkap.
+    Pengajuan permohonan reset kata sandi siswa.
+    Demi keamanan (mencegah penyalahgunaan NISN oleh pihak lain), kata sandi baru
+    TIDAK langsung aktif sebelum diverifikasi dan disetujui oleh Admin/Guru BK.
     """
     clean_nisn = payload.nisn.strip()
     clean_nama = payload.nama.strip().lower()
+    clean_email = payload.email.strip().lower()
+
+    if "@" not in clean_email or "." not in clean_email.split("@")[-1]:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Format email pribadi tidak valid.",
+        )
 
     siswa = db.query(Siswa).filter(Siswa.nisn == clean_nisn).first()
     if not siswa:
@@ -329,11 +358,138 @@ def reset_password_siswa(payload: SiswaResetPasswordRequest, db: Session = Depen
             detail="Nama lengkap tidak cocok dengan data pemilik NISN yang terdaftar.",
         )
 
-    siswa.password_hash = hash_password(payload.new_password)
+    if siswa.email and siswa.email.strip().lower() != clean_email:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Email pribadi tidak cocok dengan email yang terdaftar pada akun ini.",
+        )
+
+    # Batalkan permohonan pending sebelumnya agar tidak menumpuk ganda
+    db.query(PasswordResetRequest).filter(
+        PasswordResetRequest.siswa_id == siswa.id,
+        PasswordResetRequest.status == "pending",
+    ).update({"status": "rejected", "catatan_admin": "Digantikan oleh pengajuan baru"})
+
+    req = PasswordResetRequest(
+        siswa_id=siswa.id,
+        nisn=siswa.nisn,
+        nama_diminta=payload.nama.strip(),
+        email_pemohon=clean_email,
+        alasan=payload.alasan.strip() if payload.alasan else None,
+        new_password_hash=hash_password(payload.new_password),
+        status="pending",
+    )
+    db.add(req)
+    db.commit()
+    db.refresh(req)
+    return {
+        "success": True,
+        "pending_approval": True,
+        "request_id": req.id,
+        "message": (
+            "Permohonan reset kata sandi berhasil dikirim dan menunggu persetujuan Admin/Guru BK. "
+            "Kata sandi baru Anda akan aktif setelah disetujui."
+        ),
+    }
+
+
+@router.get("/admin/reset-requests", response_model=list[PasswordResetRequestOut])
+def list_siswa_reset_requests(
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    """Daftar permohonan reset kata sandi siswa untuk ditinjau Admin/Guru BK."""
+    if current_user.get("role") != "admin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Hanya Admin/Guru BK yang dapat mengakses daftar permohonan reset kata sandi.",
+        )
+    return (
+        db.query(PasswordResetRequest)
+        .order_by(PasswordResetRequest.id.desc())
+        .all()
+    )
+
+
+@router.post("/admin/reset-requests/{request_id}/approve")
+def approve_siswa_reset_request(
+    request_id: int,
+    payload: PasswordResetReviewRequest | None = None,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    """Menyetujui permohonan reset kata sandi siswa dan mengaktifkan kata sandi baru."""
+    if current_user.get("role") != "admin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Hanya Admin/Guru BK yang berwenang menyetujui reset kata sandi.",
+        )
+
+    req = db.query(PasswordResetRequest).filter(PasswordResetRequest.id == request_id).first()
+    if not req:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Permohonan tidak ditemukan.")
+    if req.status != "pending":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Permohonan ini sudah berstatus '{req.status}'.",
+        )
+
+    siswa = db.query(Siswa).filter(Siswa.id == req.siswa_id).first()
+    if not siswa:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Akun siswa tidak ditemukan.")
+
+    siswa.password_hash = req.new_password_hash
+    if not siswa.email and req.email_pemohon:
+        siswa.email = req.email_pemohon
+
+    req.status = "approved"
+    req.reviewed_by = current_user.get("nama", "Admin / Guru BK")
+    req.reviewed_at = datetime.now(timezone.utc)
+    if payload and payload.catatan_admin:
+        req.catatan_admin = payload.catatan_admin.strip()
+
     db.commit()
     return {
         "success": True,
-        "message": "Kata sandi siswa berhasil diubah. Silakan masuk dengan kata sandi baru Anda.",
+        "message": f"Reset kata sandi untuk {siswa.nama} ({siswa.nisn}) telah disetujui dan aktif.",
+    }
+
+
+@router.post("/admin/reset-requests/{request_id}/reject")
+def reject_siswa_reset_request(
+    request_id: int,
+    payload: PasswordResetReviewRequest | None = None,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    """Menolak permohonan reset kata sandi siswa."""
+    if current_user.get("role") != "admin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Hanya Admin/Guru BK yang berwenang menolak reset kata sandi.",
+        )
+
+    req = db.query(PasswordResetRequest).filter(PasswordResetRequest.id == request_id).first()
+    if not req:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Permohonan tidak ditemukan.")
+    if req.status != "pending":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Permohonan ini sudah berstatus '{req.status}'.",
+        )
+
+    req.status = "rejected"
+    req.reviewed_by = current_user.get("nama", "Admin / Guru BK")
+    req.reviewed_at = datetime.now(timezone.utc)
+    req.catatan_admin = (
+        payload.catatan_admin.strip()
+        if payload and payload.catatan_admin
+        else "Ditolak oleh Admin / Guru BK setelah verifikasi"
+    )
+    db.commit()
+    return {
+        "success": True,
+        "message": f"Permohonan reset kata sandi untuk NISN {req.nisn} telah ditolak.",
     }
 
 

@@ -27,6 +27,8 @@ export const ForgotPassword = () => {
   // Form Siswa
   const [nisn, setNisn] = useState('');
   const [namaSiswa, setNamaSiswa] = useState('');
+  const [emailSiswa, setEmailSiswa] = useState('');
+  const [alasanReset, setAlasanReset] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -74,9 +76,14 @@ export const ForgotPassword = () => {
       const res = await api.resetPasswordSiswa({
         nisn: nisn.trim(),
         nama: namaSiswa.trim(),
+        email: emailSiswa.trim(),
+        alasan: alasanReset.trim() || undefined,
         new_password: newPassword
       });
-      setSuccessMsg(res.message || 'Kata sandi siswa berhasil diubah. Silakan masuk kembali.');
+      setSuccessMsg(
+        res.message ||
+        'Permohonan reset kata sandi telah dikirim dan menunggu persetujuan Admin/Guru BK.'
+      );
     } catch (err) {
       console.warn('Reset password siswa error:', err.message);
       // Fallback lokal jika offline / backend simulasi
@@ -320,6 +327,20 @@ export const ForgotPassword = () => {
             {/* ─── FORM 1: PEMULIHAN SANDI SISWA ─── */}
             {activeTab === 'siswa' && !successMsg && (
               <form onSubmit={handleResetSiswa} className="space-y-4 text-left">
+                <div
+                  className="p-3.5 rounded-xl border flex items-start gap-2.5 text-xs text-left"
+                  style={{
+                    background: 'rgba(191, 239, 255, 0.25)',
+                    borderColor: '#BFEFFF',
+                    color: '#1C6F8E'
+                  }}
+                >
+                  <ShieldAlert className="w-4 h-4 text-[#1C6F8E] shrink-0 mt-0.5" />
+                  <span>
+                    <strong>Persetujuan Admin / Guru BK:</strong> Untuk melindungi akun Anda dari penyalahgunaan NISN oleh pihak lain, kata sandi baru baru akan aktif setelah diverifikasi dan disetujui oleh Admin/Guru BK.
+                  </span>
+                </div>
+
                 <div>
                   <label className="block text-xs font-semibold text-[#111827] mb-1">
                     NISN (Nomor Induk Siswa Nasional)
@@ -350,6 +371,39 @@ export const ForgotPassword = () => {
                     value={namaSiswa}
                     onChange={(e) => setNamaSiswa(e.target.value)}
                     placeholder="Contoh: Budi Santoso"
+                    className="w-full px-3.5 py-2.5 rounded-md text-sm border focus:outline-none transition"
+                    style={{ borderColor: '#D1D5DB' }}
+                    onFocus={(e) => (e.target.style.borderColor = '#1C6F8E')}
+                    onBlur={(e) => (e.target.style.borderColor = '#D1D5DB')}
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-[#111827] mb-1">
+                    Email Pribadi Terdaftar
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    value={emailSiswa}
+                    onChange={(e) => setEmailSiswa(e.target.value)}
+                    placeholder="contoh: budi.santoso@gmail.com"
+                    className="w-full px-3.5 py-2.5 rounded-md text-sm border focus:outline-none transition"
+                    style={{ borderColor: '#D1D5DB' }}
+                    onFocus={(e) => (e.target.style.borderColor = '#1C6F8E')}
+                    onBlur={(e) => (e.target.style.borderColor = '#D1D5DB')}
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-[#111827] mb-1">
+                    Alasan / Keterangan Verifikasi (Opsional)
+                  </label>
+                  <input
+                    type="text"
+                    value={alasanReset}
+                    onChange={(e) => setAlasanReset(e.target.value)}
+                    placeholder="Mis. Lupa sandi, HP baru, kelas X-MIPA-1"
                     className="w-full px-3.5 py-2.5 rounded-md text-sm border focus:outline-none transition"
                     style={{ borderColor: '#D1D5DB' }}
                     onFocus={(e) => (e.target.style.borderColor = '#1C6F8E')}
@@ -411,7 +465,7 @@ export const ForgotPassword = () => {
                       borderColor: '#BFEFFF'
                     }}
                   >
-                    <span>{isLoading ? 'Memverifikasi Data...' : 'Simpan Kata Sandi Baru'}</span>
+                    <span>{isLoading ? 'Mengirim Pengajuan...' : 'Ajukan Reset Kata Sandi'}</span>
                   </button>
                 </div>
               </form>

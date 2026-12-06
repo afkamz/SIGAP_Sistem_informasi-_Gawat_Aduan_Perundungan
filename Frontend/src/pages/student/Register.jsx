@@ -16,6 +16,7 @@ export const Register = () => {
   const [formData, setFormData] = useState({
     nisn: '',
     nama: '',
+    email: '',
     sekolah: 'SMAN 1 Teladan',
     kelas: 'X-MIPA-1',
     password: '',
@@ -63,6 +64,7 @@ export const Register = () => {
       const res = await api.registerSiswa({
         nisn: formData.nisn.trim(),
         nama: formData.nama.trim(),
+        email: formData.email.trim(),
         sekolah: formData.sekolah.trim(),
         password: formData.password
       });
@@ -81,6 +83,7 @@ export const Register = () => {
           id: res?.id || Date.now(),
           nama: formData.nama.trim(),
           nisn: formData.nisn.trim(),
+          email: formData.email.trim(),
           sekolah: formData.sekolah.trim(),
           role: 'siswa'
         }, token, 'siswa');
@@ -283,6 +286,25 @@ export const Register = () => {
                 placeholder="Masukkan nama lengkap siswa"
                 className="w-full px-3.5 py-3 rounded-md text-sm border border-slate-300 focus:border-slate-500 focus:outline-none transition"
               />
+            </div>
+
+            {/* Input: Email Pribadi */}
+            <div className="text-left">
+              <label className="block text-xs font-medium text-slate-500 mb-1.5">
+                Email Pribadi
+              </label>
+              <input
+                type="email"
+                name="email"
+                required
+                value={formData.email}
+                onChange={handleChange}
+                placeholder="contoh: budi.santoso@gmail.com"
+                className="w-full px-3.5 py-3 rounded-md text-sm border border-slate-300 focus:border-slate-500 focus:outline-none transition"
+              />
+              <span className="text-[11px] text-slate-400 block mt-1">
+                Digunakan untuk menerima informasi tindak lanjut dan verifikasi pemulihan kata sandi.
+              </span>
             </div>
 
             {/* Grid: Asal Sekolah & Kelas */}
