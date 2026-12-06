@@ -2929,5 +2929,14 @@ Penyederhanaan tampilan hero section dashboard siswa dengan menghapus tombol Pen
 | 3 | `EDIT` | `Frontend/src/pages/admin/ReportList.jsx` | Perbaikan filter tab `klaster` untuk `cluster_label === 0` dan pembaruan kolom `Penanda Klaster` memakai label klaster dinamis (`Klaster #0`, `Klaster #1`, dst.) |
 | 4 | `EDIT` | `docs/16-Log_Implementasi_dan_Perubahan.md` | Pencatatan log sesi 155 |
 
+## 📅 [Sesi 156] Minggu, 6 Desember 2026 — Jam 20 WIB
+
+**Fokus Utama:** Penyempurnaan paket deploy backend (`backend/sigap-backend/dataset/`) agar bersifat *self-contained* (menyertakan `seed_narasi_7_kategori.json` dan 4 berkas CSV ETL) untuk deployment langsung ke Hugging Face Spaces tanpa bergantung pada bind-mount root.
+
+| No | Tipe Aksi | Berkas yang Diubah / Ditambah | Modul / Komponen Terkait |
+|:--:|:---------:|---|---|
+| 1 | `TAMBAH` | `backend/sigap-backend/dataset/` | Penyalinan `seed_narasi_7_kategori.json` dan 4 berkas CSV benchmark eksternal untuk kesiapan deploy HF Spaces |
+| 2 | `EDIT` | `docs/16-Log_Implementasi_dan_Perubahan.md` | Pencatatan log sesi 156 |
+
 
 
