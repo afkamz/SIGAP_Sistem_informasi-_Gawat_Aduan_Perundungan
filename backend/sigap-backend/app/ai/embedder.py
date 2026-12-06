@@ -56,13 +56,12 @@ def _init_linguistic_model():
     if _IS_INITIALIZED:
         return
 
-    # Lokasi dataset seed
+    # Lokasi dataset seed (aman untuk kedalaman direktori lokal maupun container Docker /app)
     candidates = [
-        Path(__file__).resolve().parents[4] / "dataset" / "seed_narasi_7_kategori.json",
-        Path(__file__).resolve().parent.parent.parent / "dataset" / "seed_narasi_7_kategori.json",
-        Path(__file__).resolve().parent.parent.parent.parent / "dataset" / "seed_narasi_7_kategori.json",
+        p / "dataset" / "seed_narasi_7_kategori.json"
+        for p in Path(__file__).resolve().parents
+    ] + [
         Path("/app/dataset/seed_narasi_7_kategori.json"),
-        Path("/home/afkam/Downloads/tes/dataset/seed_narasi_7_kategori.json"),
     ]
 
     seed_path = None

@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from app.models.pengaduan import Pengaduan
 from app.models.kategori import Kategori
 from app.ai.classifier import classify_text
-from app.ai.clustering import evaluate_single_report_cluster
+from app.ai.clustering import cluster_reports
 
 
 def analyze_report(pengaduan: Pengaduan, db: Session) -> Pengaduan:
@@ -16,8 +16,8 @@ def analyze_report(pengaduan: Pengaduan, db: Session) -> Pengaduan:
     1. Ekstraksi embedding teks narasi
     2. Rekomendasi kategori Permendikbud via Cosine Similarity
     3. Kalkulasi confidence score (0.00 - 1.00)
-    4. Evaluasi keterhubungan klaster kejadian (HDBSCAN) vs Noise/Outlier
-    5. Penyimpanan hasil ke database
+    4. Evaluasi keterhubungan klaster kejadian berulang (HDBSCAN / Density Graph) vs Noise/Outlier
+    5. Penyimpanan hasil ke database (termasuk memperbarui label klaster laporan terdahulu yang berpasangan)
     """
     if not pengaduan.deskripsi:
         return pengaduan
@@ -36,22 +36,23 @@ def analyze_report(pengaduan: Pengaduan, db: Session) -> Pengaduan:
 
     if embedding:
         pengaduan.embedding = embedding
+        db.add(pengaduan)
+        db.flush()
 
-        # 4. Klasterisasi Kejadian (HDBSCAN)
-        # Ambil embedding laporan lain yang sudah tersimpan
-        other_reports = (
-            db.query(Pengaduan.embedding)
-            .filter(
-                Pengaduan.embedding.isnot(None),
-                Pengaduan.id != pengaduan.id,
-            )
+        # 4. Klasterisasi seluruh laporan ber-embedding agar laporan pertama & berulang saling terhubung
+        all_reports = (
+            db.query(Pengaduan)
+            .filter(Pengaduan.embedding.isnot(None))
+            .order_by(Pengaduan.id.asc())
             .all()
         )
-        existing_embeddings = [r[0] for r in other_reports if r[0] and isinstance(r[0], list)]
-
-        cluster_info = evaluate_single_report_cluster(embedding, existing_embeddings)
-        pengaduan.cluster_label = cluster_info.get("cluster_label")
-        pengaduan.is_noise = cluster_info.get("is_noise", True)
+        valid_reports = [r for r in all_reports if isinstance(r.embedding, list) and len(r.embedding) > 0]
+        if valid_reports:
+            cluster_results = cluster_reports([r.embedding for r in valid_reports])
+            for r_obj, c_info in zip(valid_reports, cluster_results):
+                r_obj.cluster_label = c_info.get("cluster_label")
+                r_obj.is_noise = c_info.get("is_noise", True)
+                db.add(r_obj)
 
     db.add(pengaduan)
     db.commit()
