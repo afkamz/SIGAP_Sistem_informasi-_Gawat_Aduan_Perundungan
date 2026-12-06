@@ -2938,5 +2938,16 @@ Penyederhanaan tampilan hero section dashboard siswa dengan menghapus tombol Pen
 | 1 | `TAMBAH` | `backend/sigap-backend/dataset/` | Penyalinan `seed_narasi_7_kategori.json` dan 4 berkas CSV benchmark eksternal untuk kesiapan deploy HF Spaces |
 | 2 | `EDIT` | `docs/16-Log_Implementasi_dan_Perubahan.md` | Pencatatan log sesi 156 |
 
+## 📅 [Sesi 157] Minggu, 6 Desember 2026 — Jam 20 WIB
+
+**Fokus Utama:** Penambahan adaptor Vercel Serverless Python (`api/index.py`, `vercel.json`, dan fallback `/tmp/uploads`) pada backend FastAPI agar seluruh sistem SIGAP dapat di-deploy 100% gratis di Vercel + TiDB Cloud tanpa kartu kredit.
+
+| No | Tipe Aksi | Berkas yang Diubah / Ditambah | Modul / Komponen Terkait |
+|:--:|:---------:|---|---|
+| 1 | `TAMBAH` | `backend/sigap-backend/api/index.py` | Entrypoint ASGI Vercel Serverless untuk aplikasi FastAPI |
+| 2 | `TAMBAH` | `backend/sigap-backend/vercel.json` | Routing semua endpoint backend ke `/api/index` pada Vercel |
+| 3 | `EDIT` | `backend/sigap-backend/app/routers/pengaduan.py` | Fallback `UPLOAD_DIR` ke `/tmp/uploads` saat berjalan di lingkungan read-only Vercel |
+| 4 | `EDIT` | `docs/16-Log_Implementasi_dan_Perubahan.md` | Pencatatan log sesi 157 |
+
 
 
